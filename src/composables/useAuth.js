@@ -110,6 +110,13 @@ export function useAuth() {
 
     loading.value = true
 
+    // Show a rejected OAuth sign-in. The URL's own text is not displayed because anyone can craft it.
+    const { error: initError } = await supabase.auth.initialize()
+    if (initError?.name === 'AuthImplicitGrantRedirectError') {
+      error.value = 'Sign-in failed. Use the email address the league has on file for you, or ask an admin to update it.'
+      window.history.replaceState(window.history.state, '', window.location.pathname)
+    }
+
     // Check for existing session
     const { data: { session } } = await supabase.auth.getSession()
     if (session) {
