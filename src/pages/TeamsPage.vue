@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import 'leaflet/dist/leaflet.css'
-import { LMap, LTileLayer, LMarker, LPopup, LIcon } from '@vue-leaflet/vue-leaflet'
+import { LMap, LMarker, LPopup, LIcon } from '@vue-leaflet/vue-leaflet'
 import { useTeamData } from '../composables/useTeamData'
 import { getTeams } from '../services/teamService'
+import BaseMapTiles from '../components/BaseMapTiles.vue'
 import OwnerTimeline from '../components/teams/OwnerTimeline.vue'
 
 const { teams, loading, error } = useTeamData()
@@ -113,13 +114,7 @@ const yearLabels = {
           :zoom-snap="0.1"
           style="height: 600px; width: 100%;"
         >
-          <!-- CartoDB Positron - clean, modern, minimal -->
-          <l-tile-layer
-            url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-            layer-type="base"
-            name="CartoDB Positron"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          />
+          <base-map-tiles />
 
           <l-marker
             v-for="team in teamsWithLogos"

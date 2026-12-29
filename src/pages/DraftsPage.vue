@@ -2,9 +2,10 @@
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import 'leaflet/dist/leaflet.css'
-import { LMap, LTileLayer, LMarker, LPopup } from '@vue-leaflet/vue-leaflet'
+import { LMap, LMarker, LPopup } from '@vue-leaflet/vue-leaflet'
 import { useChampionshipData } from '../composables/useChampionshipData'
 import { useDraftPositionData } from '../composables/useDraftPositionData'
+import BaseMapTiles from '../components/BaseMapTiles.vue'
 import StatLeaderCard from '../components/StatLeaderCard.vue'
 
 const { seasons, draftLocations, loading, error } = useChampionshipData()
@@ -194,12 +195,7 @@ const resetMap = () => {
             :use-global-leaflet="false"
             style="height: 500px; width: 100%;"
           >
-            <l-tile-layer
-              url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-              layer-type="base"
-              name="CartoDB Positron"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            />
+            <base-map-tiles />
 
             <l-marker
               v-for="location in draftLocations"
