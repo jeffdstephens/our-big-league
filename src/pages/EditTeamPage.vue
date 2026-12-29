@@ -85,13 +85,13 @@ const fetchTeam = async () => {
       logo: data.logo || '',
       ownerFirstName: data.owner_first_name || '',
       ownerLastName: data.owner_last_name || '',
-      ownerEmail: data.owner_email || '',
-      ownerPhone: data.owner_phone || '',
+      ownerEmail: data.team_contacts?.email || '',
+      ownerPhone: data.team_contacts?.phone || '',
       isActive: data.is_active ?? true,
       isAdmin: data.approved_owners?.is_admin ?? false
     }
 
-    originalEmail.value = data.owner_email || ''
+    originalEmail.value = data.team_contacts?.email || ''
     aliases.value = data.team_aliases || []
 
   } catch (e) {
@@ -149,15 +149,14 @@ const handleSave = async () => {
       logo: formData.value.logo?.trim() || null,
       owner_first_name: formData.value.ownerFirstName?.trim() || null,
       owner_last_name: formData.value.ownerLastName?.trim() || null,
-      owner_email: formData.value.ownerEmail?.trim() || null,
-      owner_phone: formData.value.ownerPhone?.trim() || null,
       is_active: formData.value.isActive
     }
 
     const { success, error: updateError } = await updateTeamAndAdminStatus(
       team.value.id,
       teamUpdates,
-      formData.value.isAdmin
+      formData.value.isAdmin,
+      { email: formData.value.ownerEmail, phone: formData.value.ownerPhone }
     )
 
     if (!success) {

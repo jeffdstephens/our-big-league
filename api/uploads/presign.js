@@ -1,6 +1,7 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { createClient } from '@supabase/supabase-js'
+import { resolveOwner } from '../_lib/owner.js'
 import crypto from 'crypto'
 
 export default async function handler(req, res) {
@@ -29,15 +30,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid file extension' })
   }
 
-  // Verify JWT token
-  const authHeader = req.headers.authorization
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Authorization required' })
-  }
-
-  const token = authHeader.split(' ')[1]
-
-  // Verify user is authenticated via Supabase
   const supabaseUrl = process.env.VITE_SUPABASE_URL
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY
 
@@ -49,22 +41,10 @@ export default async function handler(req, res) {
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
   try {
-    // Verify the JWT token
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+    const { error: ownerError, status } = await resolveOwner(supabase, req.headers.authorization)
 
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Invalid or expired token' })
-    }
-
-    // Verify user is an approved owner
-    const { data: teamData, error: teamError } = await supabase
-      .from('teams')
-      .select('id, approved_owners!inner(id)')
-      .ilike('owner_email', user.email)
-      .single()
-
-    if (teamError || !teamData) {
-      return res.status(403).json({ error: 'User is not an approved league owner' })
+    if (ownerError) {
+      return res.status(status).json({ error: ownerError })
     }
 
     // Generate unique S3 key

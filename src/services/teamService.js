@@ -168,6 +168,10 @@ export async function getTeamsForAdmin() {
     .from('teams')
     .select(`
       *,
+      team_contacts (
+        email,
+        phone
+      ),
       approved_owners (
         id,
         is_admin
@@ -188,6 +192,10 @@ export async function getTeamForEdit(teamId) {
     .from('teams')
     .select(`
       *,
+      team_contacts (
+        email,
+        phone
+      ),
       approved_owners (
         id,
         is_admin
@@ -245,13 +253,31 @@ export async function updateOwnerAdminStatus(teamId, isAdmin) {
 }
 
 /**
- * Update team and admin status together
+ * Update a team's private contact details
+ * @param {string} teamId - Team UUID
+ * @param {{email: string|null, phone: string|null}} contact - Contact details
+ * @returns {Promise<{error: Error|null}>}
+ */
+export async function updateTeamContact(teamId, { email, phone }) {
+  const { error } = await supabase
+    .from('team_contacts')
+    .upsert(
+      { team_id: teamId, email: email?.trim().toLowerCase() || null, phone: phone?.trim() || null },
+      { onConflict: 'team_id' }
+    )
+
+  return { error }
+}
+
+/**
+ * Update team, admin status and contact details together
  * @param {string} teamId - Team UUID
  * @param {Object} teamUpdates - Team fields to update
  * @param {boolean} isAdmin - New admin status
+ * @param {{email: string|null, phone: string|null}} contact - Contact details
  * @returns {Promise<{success: boolean, error: Error|null}>}
  */
-export async function updateTeamAndAdminStatus(teamId, teamUpdates, isAdmin) {
+export async function updateTeamAndAdminStatus(teamId, teamUpdates, isAdmin, contact) {
   // Update team first
   const { error: teamError } = await updateTeam(teamId, teamUpdates)
   if (teamError) {
@@ -262,6 +288,11 @@ export async function updateTeamAndAdminStatus(teamId, teamUpdates, isAdmin) {
   const { error: adminError } = await updateOwnerAdminStatus(teamId, isAdmin)
   if (adminError) {
     return { success: false, error: adminError }
+  }
+
+  const { error: contactError } = await updateTeamContact(teamId, contact)
+  if (contactError) {
+    return { success: false, error: contactError }
   }
 
   return { success: true, error: null }

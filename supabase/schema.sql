@@ -138,7 +138,7 @@ CREATE INDEX idx_draft_positions_season ON draft_positions(season_id);
 
 -- ============================================
 -- Row Level Security (RLS) Policies
--- Public read, authenticated write
+-- Public read. Write policies are in supabase/migrations.
 -- ============================================
 
 -- Enable RLS on all tables
@@ -157,29 +157,7 @@ CREATE POLICY "Public read access" ON teams FOR SELECT USING (true);
 CREATE POLICY "Public read access" ON team_aliases FOR SELECT USING (true);
 CREATE POLICY "Public read access" ON team_lineage FOR SELECT USING (true);
 CREATE POLICY "Public read access" ON seasons FOR SELECT USING (true);
+CREATE POLICY "Public read access" ON approved_owners FOR SELECT USING (true);
 CREATE POLICY "Public read access" ON draft_photos FOR SELECT USING (is_approved = true);
 
--- Authenticated write access (for future admin features)
-CREATE POLICY "Authenticated insert" ON draft_locations FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON draft_locations FOR UPDATE USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Authenticated insert" ON teams FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON teams FOR UPDATE USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Authenticated insert" ON team_aliases FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON team_aliases FOR UPDATE USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Authenticated insert" ON team_lineage FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON team_lineage FOR UPDATE USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Authenticated insert" ON seasons FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON seasons FOR UPDATE USING (auth.role() = 'authenticated');
-
-CREATE POLICY "Authenticated insert" ON draft_photos FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON draft_photos FOR UPDATE USING (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated delete" ON draft_photos FOR DELETE USING (auth.role() = 'authenticated');
-
 CREATE POLICY "Public read access" ON draft_positions FOR SELECT USING (true);
-CREATE POLICY "Authenticated insert" ON draft_positions FOR INSERT WITH CHECK (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated update" ON draft_positions FOR UPDATE USING (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated delete" ON draft_positions FOR DELETE USING (auth.role() = 'authenticated');
