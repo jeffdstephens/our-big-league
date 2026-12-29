@@ -12,31 +12,31 @@ export function useAuth() {
   const isAuthenticated = computed(() => !!user.value)
   const isAdmin = computed(() => userProfile.value?.isAdmin === true)
 
-  // Validate email against approved owners
-  const validateEmail = async (email) => {
+  // Check the signed-in user against approved owners
+  const validateSession = async (session) => {
     try {
       const response = await fetch('/api/auth/validate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        headers: { 'Authorization': `Bearer ${session.access_token}` }
       })
 
       // Handle 404 in development (serverless functions not available)
       if (response.status === 404) {
         console.warn('Validation endpoint not available. Using Supabase direct query.')
-        return await validateEmailDirect(email)
+        return await validateOwnerDirect(session.user.email)
       }
 
       return await response.json()
     } catch (err) {
-      console.error('Email validation error:', err)
+      console.error('Owner validation error:', err)
       // Fallback to direct Supabase query
-      return await validateEmailDirect(email)
+      return await validateOwnerDirect(session.user.email)
     }
   }
 
   // Direct Supabase validation (fallback for local dev)
-  const validateEmailDirect = async (email) => {
+  // Row level security only returns the signed-in owner's own contact row
+  const validateOwnerDirect = async (email) => {
     try {
       const { data, error: queryError } = await supabase
         .from('teams')
@@ -44,13 +44,15 @@ export function useAuth() {
           id,
           name,
           logo,
-          owner_email,
+          team_contacts!inner (
+            email
+          ),
           approved_owners!inner (
             id,
             is_admin
           )
         `)
-        .ilike('owner_email', email)
+        .eq('team_contacts.email', email.toLowerCase())
         .maybeSingle()  // Use maybeSingle to avoid 406 error when no rows found
 
       // No matching team/approved_owner found
@@ -80,7 +82,7 @@ export function useAuth() {
       return false
     }
 
-    const validation = await validateEmail(session.user.email)
+    const validation = await validateSession(session)
 
     if (!validation.valid) {
       // Sign out unauthorized user
@@ -201,14 +203,6 @@ export function useAuth() {
     error.value = null
     loading.value = true
     try {
-      // First validate that email is in approved list
-      const validation = await validateEmail(email)
-      if (!validation.valid) {
-        error.value = validation.message || 'Your email is not authorized for this league'
-        loading.value = false
-        return false
-      }
-
       const { data, error: authError } = await supabase.auth.signUp({
         email,
         password

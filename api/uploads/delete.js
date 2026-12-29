@@ -1,5 +1,6 @@
 import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { createClient } from '@supabase/supabase-js'
+import { resolveOwner } from '../_lib/owner.js'
 
 export default async function handler(req, res) {
   // Only allow DELETE requests
@@ -13,14 +14,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing required fields: s3Key, photoId' })
   }
 
-  // Verify JWT token
-  const authHeader = req.headers.authorization
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Authorization required' })
-  }
-
-  const token = authHeader.split(' ')[1]
-
   const supabaseUrl = process.env.VITE_SUPABASE_URL
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY
 
@@ -32,25 +25,13 @@ export default async function handler(req, res) {
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
   try {
-    // Verify the JWT token
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+    const { team, error: ownerError, status } = await resolveOwner(supabase, req.headers.authorization)
 
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Invalid or expired token' })
+    if (ownerError) {
+      return res.status(status).json({ error: ownerError })
     }
 
-    // Get the user's approved_owner record
-    const { data: teamData, error: teamError } = await supabase
-      .from('teams')
-      .select('id, approved_owners!inner(id)')
-      .ilike('owner_email', user.email)
-      .single()
-
-    if (teamError || !teamData) {
-      return res.status(403).json({ error: 'User is not an approved league owner' })
-    }
-
-    const userOwnerId = teamData.approved_owners.id
+    const userOwnerId = team.approved_owners.id
 
     // Verify photo ownership
     const { data: photo, error: photoError } = await supabase
